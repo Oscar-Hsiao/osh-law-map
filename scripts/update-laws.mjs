@@ -3,9 +3,9 @@
  * update-laws.mjs — 同步全國法規資料庫的最新異動日期
  *
  * 用法（GitHub Actions 內）：
- *   curl -sL -o chlaw.zip "https://law.moj.gov.tw/api/ch/law/json"
- *   unzip -o chlaw.zip
- *   node scripts/update-laws.mjs ChLaw.json
+ *   curl -sL -o chorder.zip "https://law.moj.gov.tw/api/ch/order/json"
+ *   unzip -o chorder.zip
+ *   node scripts/update-laws.mjs ChOrder.json
  *
  * 行為：
  *   1. 讀取全庫 JSON（法規名稱 / 法規網址 / 最新異動日期 / 廢止註記）
@@ -17,7 +17,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const dbPath = process.argv[2];
-if (!dbPath) { console.error("用法: node scripts/update-laws.mjs <ChLaw.json 路徑>"); process.exit(1); }
+if (!dbPath) { console.error("用法: node scripts/update-laws.mjs <ChOrder.json 路徑>"); process.exit(1); }
 
 // ── 讀取全庫資料（容錯：頂層可能是陣列或 {Laws:[...]}）──
 const raw = JSON.parse(readFileSync(dbPath, "utf8").replace(/^﻿/, ""));
@@ -52,6 +52,13 @@ for (const item of registry.laws) {
   if (url) item.url = String(url).trim();
   item.abolished = abolished;
   if (JSON.stringify([item.amendDate, item.url, item.abolished]) !== before) updated++;
+}
+
+// 一筆都比對不到代表下載錯檔或格式改了：直接失敗（會觸發 LINE 通知），不寫檔
+const exactTotal = registry.laws.filter(i => i.matchType === "exact").length;
+if (exactTotal && unmatched.length === exactTotal) {
+  console.error(`❌ ${exactTotal} 筆全部比對不到，中止（不更新時間戳）`);
+  process.exit(1);
 }
 
 registry.updated = new Date().toISOString();

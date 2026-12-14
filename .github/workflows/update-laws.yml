@@ -28,22 +28,22 @@ jobs:
         with:
           node-version: "20"
 
-      - name: 下載全國法規資料庫全庫 JSON
+      - name: 下載全國法規資料庫命令層級 JSON（子法屬於「命令」）
         run: |
           curl -sL --retry 3 --retry-delay 10 \
             -A "Mozilla/5.0 (osh-law-map weekly sync; contact via repo issues)" \
-            -o chlaw.zip "https://law.moj.gov.tw/api/ch/law/json"
-          unzip -o chlaw.zip
-          # 解壓後的檔名可能是 ChLaw.json（大小寫依官方為準），統一處理
-          CHLAW=$(ls -1 | grep -i '^chlaw.*\.json$' | head -n 1)
-          echo "CHLAW_FILE=$CHLAW" >> "$GITHUB_ENV"
-          echo "解壓得到：$CHLAW"
+            -o chorder.zip "https://law.moj.gov.tw/api/ch/order/json"
+          unzip -o chorder.zip
+          # 解壓後的檔名可能是 ChOrder.json（大小寫依官方為準），統一處理
+          CHORDER=$(ls -1 | grep -i '^chorder.*\.json$' | head -n 1)
+          echo "CHORDER_FILE=$CHORDER" >> "$GITHUB_ENV"
+          echo "解壓得到：$CHORDER"
 
       - name: 比對並更新異動日期
-        run: node scripts/update-laws.mjs "$CHLAW_FILE"
+        run: node scripts/update-laws.mjs "$CHORDER_FILE"
 
       - name: 清理暫存檔
-        run: rm -f chlaw.zip "$CHLAW_FILE"
+        run: rm -f chorder.zip "$CHORDER_FILE"
 
       - name: 提交變更（有異動才 commit）
         run: |
